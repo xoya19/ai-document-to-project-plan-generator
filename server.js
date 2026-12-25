@@ -1,59 +1,37 @@
-// 1. Import our dependencies
+// Express backend for local development; the same analysis core powers the live demo.
 const express = require('express');
-const cors = require('cors');
 const multer = require('multer');
-const pdfParse = require('pdf-parse'); // Our new PDF text extraction tool
-require('dotenv').config();
-
-// 2. Initialize the Express application
+const { PDFParse } = require('pdf-parse');
+const path = require('node:path');
+require('dotenv').config({quiet:true});
 const app = express();
 const PORT = process.env.PORT || 5000;
-
-// 3. Setup Middlewares
-app.use(cors());
-app.use(express.json());
-
-// 4. Configure Multer to hold files in RAM (memory storage) instead of saving them to disk
-const upload = multer({ storage: multer.memoryStorage() });
-
-// Basic test route
-app.get('/api/health', (req, res) => {
-    res.json({ status: "Server is running perfectly!" });
+const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:12*1024*1024,files:2}});
+app.use(express.json({limit:'1mb'}));
+app.use(express.static(path.join(__dirname,'docs')));
+app.get('/api/health', (_req,res)=>res.json({status:'Server is running perfectly!'}));
+async function extract(file){
+ if(!file)throw Object.assign(Error('Select a PDF.'),{status:400});
+ if(file.buffer.subarray(0,5).toString()!=='%PDF-')throw Object.assign(Error('Invalid PDF.'),{status:400});
+ const parser=new PDFParse({data:file.buffer});
+ try{
+  const info=await parser.getInfo();
+  if(info.total>80)throw Object.assign(Error('Maximum 80 pages.'),{status:400});
+  const result=await parser.getText();
+  return {name:file.originalname,pages:result.pages.map(p=>({page:p.num,text:p.text})),totalPages:result.total};
+ }finally{await parser.destroy();}
+}
+app.post('/api/upload',upload.single('file'),async(req,res,next)=>{try{const d=await extract(req.file);res.json(d);}catch(e){next(e);}});
+app.post('/api/analyze',upload.fields([{name:'file',maxCount:1},{name:'revision',maxCount:1}]),async(req,res,next)=>{
+ try{
+  const {analyzeRules,comparePlans}=await import('./docs/core.mjs');
+  const d=await extract(req.files?.file?.[0]);
+  const original=analyzeRules(d.pages,d.name);
+  const r=req.files?.revision?.[0]?await extract(req.files.revision[0]):null;
+  const revised=r?analyzeRules(r.pages,r.name):null;
+  res.json({original,revised,changes:revised?comparePlans(original,revised):[]});
+ }catch(e){next(e);}
 });
-
-// 5. The Upload & Extract Pipeline Route
-// We pass `upload.single('file')` to tell multer to intercept one file named 'file'
-app.post('/api/upload', upload.single('file'), async (req, res) => {
-    try {
-        // Safety check: Did they actually send a file?
-        if (!req.file) {
-            return res.status(400).json({ error: "No file uploaded. Please select a PDF file." });
-        }
-
-        console.log(`📥 Received file: ${req.file.originalname}`);
-
-        // The raw PDF file buffer is living inside req.file.buffer
-        const dataBuffer = req.file.buffer;
-
-        // Use pdf-parse to extract the text
-        const parsedData = await pdfParse(dataBuffer);
-
-        // Send back a success response with some basic document statistics and the raw text
-        res.json({
-            message: "File successfully parsed!",
-            fileName: req.file.originalname,
-            totalPages: parsedData.numpages,
-            textSample: parsedData.text.slice(0, 500) + "...", // Sending just the first 500 characters so we don't crash the browser
-            rawText: parsedData.text // The full string we will pass to the AI model later
-        });
-
-    } catch (error) {
-        console.error("❌ Error parsing PDF:", error);
-        res.status(500).json({ error: "Failed to extract text from the PDF file." });
-    }
-});
-
-// 6. Start the server
-app.listen(PORT, () => {
-    console.log(`🚀 Server is listening down the pipe on port ${PORT}`);
-});
+app.use((err,_req,res,_next)=>{const code=err instanceof multer.MulterError?400:(err.status||422);res.status(code).json({error:err instanceof multer.MulterError?'Upload exceeds limits.':code===400?err.message:'Unable to read PDF. Check whether it is valid, encrypted or damaged.'});});
+if(require.main===module)app.listen(PORT,()=>console.log('Document to Project Plan Generator running at http://localhost:'+PORT));
+module.exports={app,extract};

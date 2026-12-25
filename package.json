@@ -1,10 +1,11 @@
 {
-  "name": "backend",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "ai-document-to-project-plan-generator",
+  "version": "0.1.0",
+  "description": "Document to project plan generator",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test test/*.test.*",
+    "start": "node server.js"
   },
   "keywords": [],
   "author": "",
