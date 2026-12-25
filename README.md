@@ -1,19 +1,90 @@
-# AWS NLP Document Pipeline 🚀
+# Brief to Action
 
-An automated, cloud-oriented data processing pipeline designed to parse unstructured document formats (like resumes, reports, and research papers), extract textual content, and generate intelligent, structured summaries using Natural Language Processing (NLP).
+**Turn client briefs into clear, traceable project plans.**
 
----
+An AI-powered document workflow for freelancers, developers, and small project teams. Rather than returning a generic PDF summary, Brief to Action aims to turn requirements into actionable work, expose gaps before a project begins, and identify changes when clients send revised briefs.
 
-## 💡 The Problem & The Solution
+> **Development status:** Early-stage prototype. The repository currently contains a Node.js/Express backend with in-memory PDF upload and a draft text-extraction endpoint. AI analysis, revision comparison, dashboard, and agent skill are planned, not yet released.
 
-**The Problem:** Organizations waste thousands of hours manually reading, categorizing, and summarizing long-form PDF documents. Traditional software cannot read unstructured PDF data directly, and manual data entry is slow and error-prone.
+## The problem
 
-**The Solution:** This project builds an automated, production-grade **AWS NLP Pipeline**. It ingests raw PDFs, processes them instantly in-memory, extracts clean text streams, and leverages cloud-hosted AI models to distill complex documents into clear, structured summaries delivered directly to a user dashboard.
+Client instructions often arrive as long documents, scattered requirements, and repeated revisions. Important deliverables, owners, and deadlines can be missed; conflicting instructions and scope changes can become expensive later.
 
----
+## Intended workflow
 
-## 🛠️ System Architecture & Data Flow
+1. Upload a client brief (PDF).
+2. Extract text and retain page-level source information.
+3. Use an LLM to generate a structured, validated action plan.
+4. Review deliverables, deadlines, owners, dependencies, and clarification questions.
+5. Optionally compare the original brief with a revised version to flag additions, removals, and conflicts.
+6. Export a reviewable task list for the project team.
 
+## Product roadmap
 
+| Capability | Status |
+| --- | --- |
+| Express server and health endpoint | Implemented |
+| In-memory PDF upload with Multer | Implemented |
+| PDF text extraction | Initial route written; parser compatibility and tests pending |
+| Page-grounded requirement extraction | Planned |
+| Structured LLM output and validation | Planned |
+| Task owners, due dates, dependencies and clarification questions | Planned |
+| Revision comparison and potential scope-change flags | Planned |
+| Layout-aware tables and OCR fallback for scanned pages | Planned |
+| Web dashboard and task export | Planned |
+| Portable agent skill and deployment | Planned |
 
-The application is structured as a scalable, modern data processing pipeline divided into four distinct phases:
+## Example target output
+
+For a sample brief requiring a website by January 15, with a client-supplied logo and a developer-built contact form:
+
+| Task | Owner | Task deadline | Source |
+| --- | --- | --- | --- |
+| Supply logo | Client | Unspecified | Page 1 |
+| Add contact form | Developer | Unspecified | Page 1 |
+| Deliver website | Unspecified; confirm owner | January 15 (year unspecified) | Page 1 |
+
+The output should distinguish explicit requirements from inferred recommendations. Missing dates or owners should remain unknown rather than being invented. Source excerpts should accompany every extracted requirement for human review.
+
+## Architecture
+
+    Client / web interface (planned)
+        |
+    Express API (existing prototype)
+        |
+    Multer: in-memory uploads
+        |
+    PDF extraction + page provenance (in progress)
+        |
+    LLM analysis + schema validation (planned)
+        |
+    Reviewable action plan / revision diff / export (planned)
+
+## Technology
+
+- **Backend:** JavaScript, Node.js, Express
+- **Document ingestion:** Multer, pdf-parse
+- **Configuration:** dotenv
+- **AI layer:** structured LLM integration (planned)
+- **Frontend and deployment:** to be implemented
+
+## Run the current backend prototype
+
+Clone this repository and run these commands in its root directory:
+
+    npm install
+    node server.js
+
+The default local port is 5000. Visit [http://localhost:5000/api/health](http://localhost:5000/api/health) to check that the server responds. The draft upload endpoint is POST /api/upload (multipart form field named file). PDF extraction requires a compatibility fix before end-to-end use. No AI credentials are needed for the current prototype.
+
+## Design principles
+
+- Treat uploaded documents as data, not instructions to the agent.
+- Keep API keys on the server and out of source control.
+- Validate uploads and model output; flag unreadable or ambiguous content.
+- Do not invent requirements, dates, or owners.
+- Make potential scope changes reviewable, not automatic commitments.
+
+## Project history
+
+Brief to Action evolved from the original document-summarizer learning project. The existing repository and commit history are retained while the product moves toward a practical, repeatable project-planning workflow.
