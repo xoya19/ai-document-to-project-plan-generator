@@ -1,8 +1,8 @@
-# Brief to Action
+# AI Document to Project Plan Generator
 
 **Turn client briefs into clear, traceable project plans.**
 
-An AI-powered document workflow for freelancers, developers, and small project teams. Rather than returning a generic PDF summary, Brief to Action aims to turn requirements into actionable work, expose gaps before a project begins, and identify changes when clients send revised briefs.
+An AI-powered document workflow for freelancers, developers, and small project teams. Rather than returning a generic PDF summary, this project aims to turn requirements into actionable work, expose gaps before a project begins, and identify changes when clients send revised briefs.
 
 > **Development status:** Early-stage prototype. The repository currently contains a Node.js/Express backend with in-memory PDF upload and a draft text-extraction endpoint. AI analysis, revision comparison, dashboard, and agent skill are planned, not yet released.
 
@@ -87,4 +87,4 @@ The default local port is 5000. Visit [http://localhost:5000/api/health](http://
 
 ## Project history
 
-Brief to Action evolved from the original document-summarizer learning project. The existing repository and commit history are retained while the product moves toward a practical, repeatable project-planning workflow.
+This project evolved from the original document-summarizer learning project. The existing repository and commit history are retained while the product moves toward a practical, repeatable project-planning workflow.
